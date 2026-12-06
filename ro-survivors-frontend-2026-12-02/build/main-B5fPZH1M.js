@@ -189,7 +189,7 @@ function festivalBallsFromSave(snapshot){
 function localFestivalInfo(materials){
   return {balls:Fc.map(id=>materials[id]??0),frags:vi.map(id=>materials[id]??0),incense:materials[ku]??0};
 }
-const localFestivalCardRates=[.1,.1,.1];const LOCAL_SNAKE_LORD_CHANCE=1;
+const localFestivalCardRates=[.4,.4,.4];const LOCAL_SNAKE_LORD_CHANCE=1;
 function openLocalFestivalBalls(ball,count){
   const stash=Pt();
   const materials={...stash.materials};

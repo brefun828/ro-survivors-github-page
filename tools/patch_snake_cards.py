@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Small tweak on top of the original author's build:
   * Evil Snake Lord always appears after White Lady (LOCAL_SNAKE_LORD_CHANCE = 1)
-  * Gacha balls give a boss card 10% of the time (all three balls)
+  * Gacha balls give a boss card 40% of the time (all three balls)
   * Gear, cards, eggs and jewels are credited the moment they drop (pickup is visual only, no popup)
   * Jewel drop rate is 100% on easy difficulty too
 Run from the repository root:  python3 tools/patch_snake_cards.py
@@ -25,7 +25,7 @@ def once(old, new, label):
     src = src.replace(old, new)
 
 once('const localFestivalCardRates=[.01,.02,.02];',
-     'const localFestivalCardRates=[.1,.1,.1];const LOCAL_SNAKE_LORD_CHANCE=1;', 'card rates')
+     'const localFestivalCardRates=[.4,.4,.4];const LOCAL_SNAKE_LORD_CHANCE=1;', 'card rates')
 once('Math.random()<(incense?$b.incenseChance:m.rare.chance)',
      'Math.random()<(incense?$b.incenseChance:LOCAL_SNAKE_LORD_CHANCE)', 'snake lord roll')
 once('G(((_=(A=pt.louyang)==null?void 0:A.rare)==null?void 0:_.chance)??0)',
