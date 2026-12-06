@@ -2,7 +2,8 @@
 """Small tweak on top of the original author's build:
   * Evil Snake Lord always appears after White Lady (LOCAL_SNAKE_LORD_CHANCE = 1)
   * Gacha balls give a boss card 10% of the time (all three balls)
-  * Gear, cards, eggs and jewels are credited the moment they drop (no pickup, no popup)
+  * Gear, cards, eggs and jewels are credited the moment they drop (pickup is visual only, no popup)
+  * Jewel drop rate is 100% on easy difficulty too
 Run from the repository root:  python3 tools/patch_snake_cards.py
 Re-runnable: it always starts again from the committed (git HEAD) version of the bundle."""
 import base64, json, pathlib, re, subprocess, sys
@@ -30,31 +31,23 @@ once('Math.random()<(incense?$b.incenseChance:m.rare.chance)',
 once('G(((_=(A=pt.louyang)==null?void 0:A.rare)==null?void 0:_.chance)??0)',
      'G(LOCAL_SNAKE_LORD_CHANCE)', 'ui text')
 
-# --- auto-credit: gear / cards / eggs / jewels count the moment they drop (no pickup, no reveal popup) ---
+# --- auto-credit: gear / cards / eggs / jewels count the moment they drop. They still lie on the ground
+#     as a visual-only "drop" (picking it up only shows a toast: no credit, no reveal popup). ---
 once('dropPickup(e,t,s,n,o=0,i=-1,r="",l=!1){if(!l&&this.walk&&',
      'dropPickup(e,t,s,n,o=0,i=-1,r="",l=!1){'
      'if(this.localStageLoot&&!l&&(e==="loot"||e==="card"||e==="egg")){'
      'this.collect({kind:e,ref:o,quality:i,src:r,value:n},void 0,!0);'
-     'H.play("bs_refinesuccess",.3);'
-     'if(e==="loot")this.events.onLoot(`${Ue[Math.max(0,i)].name}: ${kt(o)}`,Math.max(0,i));'
-     'else if(e==="card")this.events.onLoot(`\u00a1${jt(o)}!`,Gn);'
-     'return}'
+     'i=Math.max(0,i);n=e==="card"?1:0;e="drop"}'
      'if(!l&&this.walk&&', 'auto-credit gear/card/egg')
 once('this.spawnJewelPickup(enemy.x+(statRoll*7%1-.5)*60,enemy.y-10,f_({color:"g",what,quality}),enemyId);',
-     '{const jkey=f_({color:"g",what,quality}),jw=na(jkey);'
-     'if(this.localStageLoot){if(jw){this.runJewels.push(jkey);H.play("bs_refinesuccess",.3);'
-     'this.events.onLoot(`${Ue[jw.quality].name}: ${Yn(jw)}`,jw.quality)}}'
-     'else this.spawnJewelPickup(enemy.x+(statRoll*7%1-.5)*60,enemy.y-10,jkey,enemyId)}', 'auto-credit jewel')
+     '{const jkey=f_({color:"g",what,quality});'
+     'if(this.localStageLoot&&na(jkey))this.runJewels.push(jkey);'
+     'this.spawnJewelPickup(enemy.x+(statRoll*7%1-.5)*60,enemy.y-10,jkey,enemyId)}', 'auto-credit jewel')
+once('if(c&&this.localStageLoot)this.runJewels.push(e.jewel);', '', 'jewel no double credit')
+once('if(roll(4)>=(easy?Kl:m_))return;', 'if(roll(4)>=m_)return;', 'easy jewel 100%')
+
 BUNDLE.write_text(src, 'utf8')
 
-sw = GAME / 'sw.js'
-t = sw.read_text('utf8')
-m = re.search(r"JSON\.parse\(atob\('([^']+)'\)\)", t)
-pre = json.loads(base64.b64decode(m.group(1)))
-for e in pre:
-    if e[0] == 'build/main-B5fPZH1M.js':
-        e[1] = len(src.encode('utf8'))
-t = t.replace(m.group(1), base64.b64encode(json.dumps(pre, separators=(',', ':')).encode()).decode())
-t = re.sub(r"const SHELL = '[^']+';", "const SHELL = 'ro-shell-7b70aeb3c531-snake2';", t)
-sw.write_text(t, 'utf8')
+# Refresh the service-worker manifest + cache name with the author's own script (CI checks the hash)
+subprocess.run([sys.executable, str(ROOT / 'scripts' / 'update-precache.py')], check=True)
 print('OK', len(src.encode('utf8')), 'bytes')
